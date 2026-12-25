@@ -406,9 +406,10 @@ def test_docs_security_and_upload_validation(tmp_path: Path) -> None:
     del_builtin = client.delete("/api/docs/01_半导体物理与PN结基础.md")
     assert del_builtin.status_code == 400
 
-    # SPA handler must block encoded path traversal
+    # SPA handler must block encoded path traversal (200 SPA fallback when dist built, else 404)
     spa_trav = client.get("/..%2F..%2F.env")
-    assert spa_trav.status_code == 200
+    expected_status = 200 if Path("frontend/dist/index.html").exists() else 404
+    assert spa_trav.status_code == expected_status
     assert "LLM_API_KEY" not in spa_trav.text
 
 
