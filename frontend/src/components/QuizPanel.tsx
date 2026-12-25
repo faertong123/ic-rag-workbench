@@ -232,7 +232,7 @@ export default function QuizPanel({
             <span>集电专业刷题与错题本</span>
           </h2>
           <p className="eval-subtitle">
-            内置 15 道基于专业知识库的离线单选题（免 Key 可刷），也可让 AI 依据资料现场出题。
+            内置 {BUILTIN_QUIZ_BANK.length} 道基于 10 篇专业讲义的离线单选题（免 Key 可刷），也可让 AI 依据资料现场出题。
           </p>
         </div>
         <div className="eval-actions">

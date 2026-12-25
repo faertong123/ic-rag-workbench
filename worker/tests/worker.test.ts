@@ -20,19 +20,19 @@ import { HybridRetriever } from "../src/rag/retriever.ts";
 
 const retriever = new HybridRetriever(BUILTIN_DOCS);
 
-test("built-in docs chunk cleanly (5 docs, 33 chunks)", () => {
+test("built-in docs chunk cleanly (10 docs, 62 chunks)", () => {
   const docs = retriever.listDocuments();
-  assert.equal(docs.length, 5);
-  assert.equal(retriever.chunks.length, 33);
+  assert.equal(docs.length, 10);
+  assert.equal(retriever.chunks.length, 62);
   for (const d of docs) {
     assert.equal(d.is_builtin, true);
     assert.ok(d.chunk_count > 0);
   }
 });
 
-test("all 10 eval questions pass retrieval recall and pre-LLM refusal gate", () => {
+test("all 20 eval questions pass retrieval recall and pre-LLM refusal gate", () => {
   const threshold = 0.18;
-  assert.equal(EVAL_QUESTIONS.length, 10);
+  assert.equal(EVAL_QUESTIONS.length, 20);
 
   for (const q of EVAL_QUESTIONS) {
     const hits = retriever.retrieve(q.question, 4);
@@ -208,8 +208,8 @@ test("Worker fetch handles health, docs, security, favicon, and unknown routes",
   assert.equal(h.status, 200);
   const hJson = (await h.json()) as Record<string, unknown>;
   assert.equal(hJson.mode, "cloud_byok");
-  assert.equal(hJson.docs, 5);
-  assert.equal(hJson.chunks, 33);
+  assert.equal(hJson.docs, 10);
+  assert.equal(hJson.chunks, 62);
 
   const fav = await worker.fetch(new Request("https://example.com/favicon.ico"), env);
   assert.equal(fav.status, 200);
@@ -218,7 +218,7 @@ test("Worker fetch handles health, docs, security, favicon, and unknown routes",
   const docsResp = await worker.fetch(new Request("https://example.com/api/docs"), env);
   assert.equal(docsResp.status, 200);
   const docs = (await docsResp.json()) as Array<Record<string, unknown>>;
-  assert.equal(docs.length, 5);
+  assert.equal(docs.length, 10);
 
   const doc1 = await worker.fetch(
     new Request(`https://example.com/api/docs/${encodeURIComponent(String(docs[0].doc_id))}`),

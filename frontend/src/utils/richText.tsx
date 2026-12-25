@@ -1,4 +1,6 @@
 import { type ReactNode, useState } from "react";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import { Check, Copy } from "lucide-react";
 
 interface RichTextProps {
@@ -9,60 +11,34 @@ interface RichTextProps {
   compact?: boolean;
 }
 
-const LATEX_SYMBOLS: Array<[RegExp, string]> = [
-  [/\\alpha\b/g, "α"],
-  [/\\beta\b/g, "β"],
-  [/\\gamma\b/g, "γ"],
-  [/\\lambda\b/g, "λ"],
-  [/\\mu\b/g, "μ"],
-  [/\\nu\b/g, "ν"],
-  [/\\omega\b/g, "ω"],
-  [/\\Delta\b/g, "Δ"],
-  [/\\ge\b/g, "≥"],
-  [/\\le\b/g, "≤"],
-  [/\\approx\b/g, "≈"],
-  [/\\times\b/g, "×"],
-  [/\\cdot\b/g, "·"],
-  [/\\pm\b/g, "±"],
-  [/\\to\b/g, "→"],
-];
-
-function normalizeLatexExpr(raw: string): string {
-  let s = raw.trim();
-  while (/\\text\{([^{}]*)\}/.test(s)) {
-    s = s.replace(/\\text\{([^{}]*)\}/g, "$1");
+function KatexFormula({ expr, display }: { expr: string; display: boolean }) {
+  if (expr.length > 2000) {
+    return <code className="inline-code">{expr.slice(0, 120)}…</code>;
   }
-  s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "$1 / ($2)");
-  for (const [re, sym] of LATEX_SYMBOLS) {
-    s = s.replace(re, sym);
+  try {
+    const html = katex.renderToString(expr.trim(), {
+      displayMode: display,
+      throwOnError: false,
+      strict: "ignore",
+      trust: false,
+      maxSize: 10,
+      maxExpand: 200,
+    });
+    return display ? (
+      <div
+        className="katex-block"
+        // Safe: KaTeX runs with trust: false and strict escaping
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    ) : (
+      <span
+        className="math-inline"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  } catch {
+    return <code className="inline-code">{expr}</code>;
   }
-  s = s.replace(/\\[,;! ]/g, " ");
-  return s;
-}
-
-function renderMathNodes(rawExpr: string, keyPrefix: string): ReactNode {
-  const expr = normalizeLatexExpr(rawExpr);
-  const parts = expr.split(/(_\{[^{}]+\}|_[A-Za-z0-9]|\^\{[^{}]+\}|\^[A-Za-z0-9])/g);
-  return (
-    <span key={keyPrefix} className="math-inline">
-      {parts.map((part, idx) => {
-        if (!part) return null;
-        if (part.startsWith("_{") && part.endsWith("}")) {
-          return <sub key={idx}>{part.slice(2, -1)}</sub>;
-        }
-        if (part.startsWith("_") && part.length === 2) {
-          return <sub key={idx}>{part[1]}</sub>;
-        }
-        if (part.startsWith("^{") && part.endsWith("}")) {
-          return <sup key={idx}>{part.slice(2, -1)}</sup>;
-        }
-        if (part.startsWith("^") && part.length === 2) {
-          return <sup key={idx}>{part[1]}</sup>;
-        }
-        return <span key={idx}>{part}</span>;
-      })}
-    </span>
-  );
 }
 
 function highlightPlainText(
@@ -162,7 +138,7 @@ function renderInline(
     if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
       const inner = part.slice(1, -1);
       if (isLikelyMath(inner)) {
-        return renderMathNodes(inner, key);
+        return <KatexFormula key={key} expr={inner} display={false} />;
       }
     }
 
@@ -244,6 +220,31 @@ export default function RichText({
   while (i < lines.length) {
     const rawLine = lines[i];
     const trimmed = rawLine.trim();
+
+    // Display math block: $$ ... $$ (single-line or multi-line)
+    if (trimmed.startsWith("$$")) {
+      if (trimmed.endsWith("$$") && trimmed.length > 4) {
+        blocks.push(
+          <KatexFormula key={`math-${i}`} expr={trimmed.slice(2, -2)} display />
+        );
+        i += 1;
+        continue;
+      }
+      const mathLines: string[] = [trimmed.slice(2)];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().endsWith("$$")) {
+        mathLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) {
+        mathLines.push(lines[i].trim().slice(0, -2));
+        i += 1;
+      }
+      blocks.push(
+        <KatexFormula key={`math-${i}`} expr={mathLines.join("\n")} display />
+      );
+      continue;
+    }
 
     // Fenced code block: ```lang ... ```
     const fenceMatch = trimmed.match(/^```([a-zA-Z0-9_+#.-]*)\s*$/);

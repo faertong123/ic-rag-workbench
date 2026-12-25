@@ -26,7 +26,7 @@ def test_health_and_config_masking(tmp_path: Path) -> None:
     client = _build_test_client(tmp_path)
     health = client.get("/api/health")
     assert health.status_code == 200
-    assert health.json()["docs"] == 5
+    assert health.json()["docs"] == 10
 
     saved = client.post(
         "/api/config",
@@ -60,7 +60,7 @@ def test_health_and_config_masking(tmp_path: Path) -> None:
 def test_docs_upload_detail_and_delete(tmp_path: Path) -> None:
     client = _build_test_client(tmp_path)
     docs = client.get("/api/docs").json()
-    assert len(docs) == 5
+    assert len(docs) == 10
 
     upload = client.post(
         "/api/docs/upload",
@@ -76,7 +76,7 @@ def test_docs_upload_detail_and_delete(tmp_path: Path) -> None:
     )
     assert upload.status_code == 200
     assert upload.json()["filename"] == "99_测试笔记.txt"
-    assert len(client.get("/api/docs").json()) == 6
+    assert len(client.get("/api/docs").json()) == 11
 
     detail = client.get("/api/docs/99_测试笔记.txt")
     assert detail.status_code == 200
@@ -84,7 +84,7 @@ def test_docs_upload_detail_and_delete(tmp_path: Path) -> None:
 
     deleted = client.delete("/api/docs/99_测试笔记.txt")
     assert deleted.status_code == 200
-    assert deleted.json()["remaining_docs"] == 5
+    assert deleted.json()["remaining_docs"] == 10
 
 
 def test_chat_grounded_and_pre_llm_refusal(tmp_path: Path) -> None:
@@ -160,8 +160,8 @@ def test_eval_run_pipeline(tmp_path: Path) -> None:
     res = client.post("/api/eval/run")
     assert res.status_code == 200
     summary = res.json()
-    assert summary["total"] == 10
-    assert summary["passed"] >= 9
+    assert summary["total"] == 20
+    assert summary["passed"] >= 19
     assert summary["refusal_passed"] == 2
     assert summary["passed_gate"] is True
 

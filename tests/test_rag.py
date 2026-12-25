@@ -10,12 +10,14 @@ from backend.rag.retriever import HybridRetriever
 def test_builtin_docs_indexed() -> None:
     retriever = HybridRetriever(kb_dir=KNOWLEDGE_BASE_DIR)
     docs = retriever.list_documents()
-    assert len(docs) >= 5
-    assert len(retriever.chunks) >= 16
+    assert len(docs) >= 10
+    assert len(retriever.chunks) >= 40
     assert all(
         d.is_builtin
         for d in docs
-        if d.filename.startswith(("01_", "02_", "03_", "04_", "05_"))
+        if d.filename.startswith(
+            ("01_", "02_", "03_", "04_", "05_", "06_", "07_", "08_", "09_", "10_")
+        )
     )
 
 
@@ -35,7 +37,7 @@ def test_eval_retrieval_recall_and_refusal_gate() -> None:
     in_domain = [q for q in questions if not q.expected_refusal]
     out_of_domain = [q for q in questions if q.expected_refusal]
 
-    assert len(in_domain) == 8
+    assert len(in_domain) == 18
     assert len(out_of_domain) == 2
 
     for q in in_domain:

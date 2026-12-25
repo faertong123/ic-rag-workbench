@@ -132,7 +132,7 @@ export default function KnowledgeGraphPanel({
       <div className="kg-layout">
         <div className="kg-canvas-card">
           <svg
-            viewBox="0 0 1000 570"
+            viewBox="0 0 1240 760"
             className="kg-svg"
             role="img"
             aria-label="集成电路知识关系图谱"

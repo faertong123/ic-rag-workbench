@@ -131,5 +131,95 @@
     "expected_refusal": true,
     "reference_answer": "【资料未涵盖，无法作答】当前知识库不包含实时股价、财务报表或营收预测数据。",
     "key_points": []
+  },
+  {
+    "id": "Q11",
+    "category": "先进器件",
+    "question": "MOSFET 短沟道效应中的 DIBL 是什么？FinFET 和 GAA 纳米片是如何增强栅极静电控制的？",
+    "expected_doc": "06_MOSFET进阶与先进FinFET_GAA器件.md",
+    "expected_refusal": false,
+    "reference_answer": "DIBL 是漏致势垒降低，高漏压拉低源端势垒导致关态漏电增加。FinFET 通过栅极三面包围竖直硅鳍，GAA 通过栅极四面 360° 全包围水平硅纳米片来显著增强静电控制并抑制漏电。",
+    "key_points": [["DIBL", "漏致势垒降低"], ["FinFET", "三面"], ["GAA", "全环绕", "360", "纳米片"]]
+  },
+  {
+    "id": "Q12",
+    "category": "先进器件",
+    "question": "45 nm 节点引入的 HKMG 技术解决了超薄二氧化硅栅介质的什么问题？",
+    "expected_doc": "06_MOSFET进阶与先进FinFET_GAA器件.md",
+    "expected_refusal": false,
+    "reference_answer": "HKMG 使用高 k 介质 HfO2 替代传统 SiO2，在保持等效氧化层厚度足够薄的同时增加物理厚度，大幅压制栅极量子隧穿漏电。",
+    "key_points": [["HfO2", "高 k", "高介电常数"], ["隧穿", "漏电"], ["物理厚度", "EOT", "等效氧化层"]]
+  },
+  {
+    "id": "Q13",
+    "category": "Verilog HDL",
+    "question": "Verilog 中阻塞赋值（=）和非阻塞赋值（<=）有什么区别？分别推荐用于什么逻辑？",
+    "expected_doc": "07_Verilog_HDL与数字系统设计.md",
+    "expected_refusal": false,
+    "reference_answer": "阻塞赋值（=）按书写顺序立即生效，推荐用于组合逻辑 always @(*)；非阻塞赋值（<=）在时间步末尾统一提交更新，推荐用于时序逻辑 always @(posedge clk) 以避免竞争冒险。",
+    "key_points": [["立即", "顺序"], ["组合逻辑"], ["统一提交", "末尾", "并发"], ["时序逻辑", "竞争冒险"]]
+  },
+  {
+    "id": "Q14",
+    "category": "Verilog HDL",
+    "question": "数字电路中单比特和多比特信号跨时钟域（CDC）分别采用什么典型方案防止亚稳态？",
+    "expected_doc": "07_Verilog_HDL与数字系统设计.md",
+    "expected_refusal": false,
+    "reference_answer": "单比特 CDC 采用两级触发器同步器（2-FF）；多比特总线通常使用格雷码配合异步 FIFO 或握手协议。",
+    "key_points": [["两级触发器", "2-FF", "同步器"], ["格雷码", "Gray"], ["异步 FIFO", "握手"]]
+  },
+  {
+    "id": "Q15",
+    "category": "模拟 IC",
+    "question": "理想运算放大器在深度负反馈下的两大黄金法则是什么？反相和同相放大器闭环增益公式分别是多少？",
+    "expected_doc": "08_模拟集成电路与运算放大器基础.md",
+    "expected_refusal": false,
+    "reference_answer": "两大黄金法则是虚短（V+≈V-）和虚断（I+≈I-≈0）。反相增益为 -Rf/R1，同相增益为 1+Rf/R1。",
+    "key_points": [["虚短"], ["虚断"], ["Rf", "R1"]]
+  },
+  {
+    "id": "Q16",
+    "category": "模拟 IC",
+    "question": "带隙基准源（Bandgap Reference）是如何得到接近零温度系数的 1.25 V 稳定基准电压的？",
+    "expected_doc": "08_模拟集成电路与运算放大器基础.md",
+    "expected_refusal": false,
+    "reference_answer": "将负温度系数（CTAT）的 PN 结压降 VBE（约 -2 mV/K）与正温度系数（PTAT）的热电压差 ΔVBE 加权求和，相互抵消温度漂移得到约 1.25 V 基准。",
+    "key_points": [["CTAT", "负温度系数", "VBE"], ["PTAT", "正温度系数"], ["1.25"]]
+  },
+  {
+    "id": "Q17",
+    "category": "后端 EDA",
+    "question": "静态时序分析（STA）中建立时间（Setup）和保持时间（Hold）违例分别应该怎么修复？哪一个与时钟频率无关？",
+    "expected_doc": "09_数字IC后端EDA与RTL到GDSII流程.md",
+    "expected_refusal": false,
+    "reference_answer": "Setup 违例可通过降低主频、插入流水线或换用 LVT 高速单元修复；Hold 违例与时钟频率无关，无法靠降频解决，需在过短路径插入延时缓冲器（Delay Buffer）。",
+    "key_points": [["流水线", "降频", "LVT"], ["Hold", "保持时间", "无关"], ["Buffer", "延时"]]
+  },
+  {
+    "id": "Q18",
+    "category": "后端 EDA",
+    "question": "流片前物理验证 Sign-off 中的 DRC、LVS 和 PEX 各自检查什么内容？",
+    "expected_doc": "09_数字IC后端EDA与RTL到GDSII流程.md",
+    "expected_refusal": false,
+    "reference_answer": "DRC 检查最小线宽、最小间距等可制造性几何规则；LVS 比对提取出的版图网表与原理图网表一致性；PEX 提取金属寄生电阻电容 RC 供后仿 STA 签核。",
+    "key_points": [["DRC", "线宽", "间距"], ["LVS", "一致性", "网表"], ["PEX", "寄生"]]
+  },
+  {
+    "id": "Q19",
+    "category": "半导体存储器",
+    "question": "为什么 DRAM 需要定期刷新且存在破坏性读出？相比 6T SRAM 有什么特点？",
+    "expected_doc": "10_半导体存储器SRAM_DRAM与Flash架构.md",
+    "expected_refusal": false,
+    "reference_answer": "DRAM 为 1T1C 结构，电容电荷会漏失需每 64 ms 刷新，读取时电荷共享被破坏需灵敏放大器写回；面积远小于 6T SRAM 密度高，而 SRAM 无需刷新速度更快。",
+    "key_points": [["1T1C", "电容"], ["64 ms", "刷新", "漏电"], ["破坏性", "灵敏放大器"], ["6T", "SRAM"]]
+  },
+  {
+    "id": "Q20",
+    "category": "半导体存储器",
+    "question": "NOR Flash 和 NAND Flash 在访问方式与典型应用上有何区别？为什么现代 NAND 转向 3D 堆叠？",
+    "expected_doc": "10_半导体存储器SRAM_DRAM与Flash架构.md",
+    "expected_refusal": false,
+    "reference_answer": "NOR Flash 支持随机字节访问、读取快，适合存放固件/XIP；NAND Flash 单元串联密度高成本低，按页读写按块擦除，主力用于 SSD；因平面微缩接近极限转向 200 层以上 3D 堆叠突破密度。",
+    "key_points": [["NOR", "随机", "固件", "XIP"], ["NAND", "页", "块", "SSD"], ["3D", "堆叠", "极限"]]
   }
 ]
