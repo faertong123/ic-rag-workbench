@@ -308,6 +308,14 @@ function combineSignals(timeoutMs: number, external?: AbortSignal): AbortSignal 
   return timeoutSig;
 }
 
+async function safeUpstreamFetch(url: string, init: RequestInit): Promise<Response> {
+  const resp = await fetch(url, { ...init, redirect: "manual" });
+  if (resp.status >= 300 && resp.status < 400) {
+    throw new LLMError(`上游接口返回重定向（HTTP ${resp.status}），已出于 SSRF 安全策略拦截。`);
+  }
+  return resp;
+}
+
 export async function chatCompletion(
   rawCfg: Partial<CloudLlmConfig> | undefined,
   messages: ChatMessageParam[],
@@ -326,9 +334,8 @@ export async function chatCompletion(
       const root = normalizeGeminiRoot(cfg.baseUrl);
       const model = normalizeGeminiModelId(cfg.model);
       const url = `${root}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-      const resp = await fetch(url, {
+      const resp = await safeUpstreamFetch(url, {
         method: "POST",
-        redirect: "error",
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": cfg.apiKey,
@@ -372,9 +379,8 @@ export async function chatCompletion(
         stream: false,
       };
       if (cfg.thinkingLevel) oaiPayload.reasoning_effort = cfg.thinkingLevel;
-      const resp = await fetch(url, {
+      const resp = await safeUpstreamFetch(url, {
         method: "POST",
-        redirect: "error",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${cfg.apiKey}`,
@@ -441,9 +447,8 @@ export async function streamChatCompletion(
       const root = normalizeGeminiRoot(cfg.baseUrl);
       const model = normalizeGeminiModelId(cfg.model);
       const url = `${root}/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
-      const resp = await fetch(url, {
+      const resp = await safeUpstreamFetch(url, {
         method: "POST",
-        redirect: "error",
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": cfg.apiKey,
@@ -501,9 +506,8 @@ export async function streamChatCompletion(
         stream: true,
       };
       if (cfg.thinkingLevel) oaiStreamPayload.reasoning_effort = cfg.thinkingLevel;
-      const resp = await fetch(url, {
+      const resp = await safeUpstreamFetch(url, {
         method: "POST",
-        redirect: "error",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${cfg.apiKey}`,
@@ -602,9 +606,8 @@ export async function listModels(
         u.searchParams.set("pageSize", "200");
         if (pageToken) u.searchParams.set("pageToken", pageToken);
 
-        const resp = await fetch(u.toString(), {
+        const resp = await safeUpstreamFetch(u.toString(), {
           method: "GET",
-          redirect: "error",
           headers: { "x-goog-api-key": cfg.apiKey },
           signal: AbortSignal.timeout(25000),
         });
@@ -641,9 +644,8 @@ export async function listModels(
       }
     } else {
       const base = normalizeOpenAiBase(cfg.baseUrl);
-      const resp = await fetch(`${base}/models`, {
+      const resp = await safeUpstreamFetch(`${base}/models`, {
         method: "GET",
-        redirect: "error",
         headers: { Authorization: `Bearer ${cfg.apiKey}` },
         signal: AbortSignal.timeout(25000),
       });

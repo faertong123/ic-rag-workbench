@@ -374,8 +374,8 @@ test("Worker fetch handles Q9/Q10 refusal, SSE stream, eval item, custom docs, a
   }
 });
 
-test("streamChatCompletion uses redirect:error and flushes trailing CRLF SSE chunk", async () => {
-  const { streamChatCompletion } = await import("../src/llm/client.ts");
+test("streamChatCompletion uses redirect:manual, blocks 3xx SSRF redirects, and flushes trailing CRLF SSE chunk", async () => {
+  const { streamChatCompletion, LLMError } = await import("../src/llm/client.ts");
   const origFetch = globalThis.fetch;
   let capturedRedirect: RequestRedirect | undefined;
   try {
@@ -404,11 +404,35 @@ test("streamChatCompletion uses redirect:error and flushes trailing CRLF SSE chu
         parts.push(d);
       }
     );
-    assert.equal(capturedRedirect, "error");
+    assert.equal(capturedRedirect, "manual");
     assert.equal(res.content, "你好，集成电路！");
     assert.equal(res.provider, "deepseek");
     assert.equal(res.model, "deepseek-chat");
     assert.deepEqual(parts, ["你好", "，集成电路！"]);
+
+    // Verify 302 redirect is explicitly blocked for SSRF protection
+    globalThis.fetch = (async (_url: URL | RequestInfo, init?: RequestInit) => {
+      capturedRedirect = init?.redirect;
+      return new Response("", {
+        status: 302,
+        headers: { Location: "http://127.0.0.1:8000/secret" },
+      });
+    }) as typeof fetch;
+    await assert.rejects(
+      () =>
+        streamChatCompletion(
+          {
+            provider: "deepseek",
+            api_key: "TEST_KEY",
+            base_url: "https://api.deepseek.com/v1",
+            model: "deepseek-chat",
+          },
+          [{ role: "user", content: "hi" }],
+          () => {}
+        ),
+      (err: unknown) => err instanceof LLMError && err.message.includes("重定向")
+    );
+    assert.equal(capturedRedirect, "manual");
   } finally {
     globalThis.fetch = origFetch;
   }
