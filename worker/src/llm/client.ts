@@ -310,7 +310,7 @@ function combineSignals(timeoutMs: number, external?: AbortSignal): AbortSignal 
 
 async function safeUpstreamFetch(url: string, init: RequestInit): Promise<Response> {
   const resp = await fetch(url, { ...init, redirect: "manual" });
-  if (resp.type === "opaqueredirect" || (resp.status >= 300 && resp.status < 400)) {
+  if (String(resp.type) === "opaqueredirect" || (resp.status >= 300 && resp.status < 400)) {
     throw new LLMError(`上游接口返回重定向（HTTP ${resp.status || "3xx"}），已出于 SSRF 安全策略拦截。`);
   }
   return resp;
