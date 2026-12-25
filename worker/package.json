@@ -1,0 +1,20 @@
+{
+  "name": "ic-rag-workbench-worker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "sync-data": "node scripts/sync-data.mjs",
+    "build:web": "node scripts/sync-data.mjs && npm --prefix ../frontend run build",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/worker.test.ts",
+    "dev": "npm run build:web && wrangler dev",
+    "deploy": "npm run build:web && wrangler deploy",
+    "deploy:domain": "npm run build:web && wrangler deploy -c wrangler.domain.jsonc"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  }
+}
