@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   BookOpenCheck,
   CheckCircle2,
+  Download,
   Flame,
   Loader2,
   RotateCcw,
@@ -140,6 +141,43 @@ export default function QuizPanel({
 
   function handleClearWrongBook() {
     setWrongIds([]);
+  }
+
+  function handleExportWrongBook() {
+    const wrongList = allQuestions.filter((q) => wrongIds.includes(q.id));
+    if (wrongList.length === 0) return;
+    const lines: string[] = [
+      "# IC-RAG Workbench 错题复习本",
+      "",
+      `导出时间：${new Date().toLocaleString("zh-CN")} · 共 ${wrongList.length} 题`,
+      "",
+      "---",
+      "",
+    ];
+    wrongList.forEach((q, idx) => {
+      lines.push(`## ${idx + 1}. [${q.domainLabel}] ${q.question}`, "");
+      q.options.forEach((opt, oi) => {
+        lines.push(`- ${OPTION_LABELS[oi]}. ${opt}`);
+      });
+      lines.push(
+        "",
+        `**正确答案：** ${OPTION_LABELS[q.answerIndex]}`,
+        "",
+        `**解析：** ${q.explanation}`,
+        "",
+        `> 来源：\`${q.sourceDoc}\``,
+        "",
+        "---",
+        ""
+      );
+    });
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ic-rag-wrong-book-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function handleGenerateAiQuiz() {
@@ -284,14 +322,25 @@ export default function QuizPanel({
           错题本（{wrongIds.length}）
         </button>
         {filter === "wrong" && wrongIds.length > 0 && (
-          <button
-            type="button"
-            className="ghost-btn"
-            onClick={handleClearWrongBook}
-          >
-            <Trash2 size={13} />
-            <span>清空错题</span>
-          </button>
+          <>
+            <button
+              type="button"
+              className="ghost-btn"
+              onClick={handleExportWrongBook}
+              title="导出错题复习卡片为 Markdown"
+            >
+              <Download size={13} />
+              <span>导出错题</span>
+            </button>
+            <button
+              type="button"
+              className="ghost-btn"
+              onClick={handleClearWrongBook}
+            >
+              <Trash2 size={13} />
+              <span>清空错题</span>
+            </button>
+          </>
         )}
       </div>
 

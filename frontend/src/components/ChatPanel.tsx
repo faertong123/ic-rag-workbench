@@ -5,6 +5,7 @@ import {
   BookOpen,
   Check,
   Copy,
+  Download,
   FileSearch,
   RotateCcw,
   ShieldCheck,
@@ -144,6 +145,50 @@ export default function ChatPanel({
     }
   }
 
+  function handleExportMarkdown() {
+    if (messages.length === 0) return;
+    const lines: string[] = [
+      "# IC-RAG Workbench 对话记录",
+      "",
+      `导出时间：${new Date().toLocaleString("zh-CN")}`,
+      "",
+      "---",
+      "",
+    ];
+    for (const m of messages) {
+      if (m.role === "user") {
+        lines.push(`## 提问`, "", m.content, "");
+      } else {
+        lines.push(`### 回答${m.model ? `（${m.model}）` : ""}`, "");
+        if (m.error) {
+          lines.push(`> 错误：${m.error}`, "");
+        } else {
+          lines.push(m.content || "_（无内容）_", "");
+          if (m.refused) {
+            lines.push(`> 状态：已拒答（${m.refusal_reason || "资料未涵盖"}）`, "");
+          }
+          if (m.sources && m.sources.length > 0) {
+            lines.push("**参考来源：**", "");
+            m.sources.forEach((s, idx) => {
+              lines.push(
+                `- [来源 ${idx + 1}] \`${s.doc_name}\` (score: ${s.score.toFixed(3)}) — ${s.content.replace(/\s+/g, " ").slice(0, 140)}...`
+              );
+            });
+            lines.push("");
+          }
+        }
+        lines.push("---", "");
+      }
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ic-rag-chat-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <section className="chat-panel">
       <div className="panel-header">
@@ -185,10 +230,22 @@ export default function ChatPanel({
             </div>
           )}
           {messages.length > 0 && (
-            <button className="ghost-btn" onClick={onClear} disabled={busy}>
-              <RotateCcw size={13} />
-              <span className="hide-xs">清空对话</span>
-            </button>
+            <>
+              <button
+                type="button"
+                className="ghost-btn"
+                onClick={handleExportMarkdown}
+                disabled={busy}
+                title="导出对话与引用来源为 Markdown"
+              >
+                <Download size={13} />
+                <span className="hide-xs">导出 MD</span>
+              </button>
+              <button className="ghost-btn" onClick={onClear} disabled={busy}>
+                <RotateCcw size={13} />
+                <span className="hide-xs">清空对话</span>
+              </button>
+            </>
           )}
         </div>
       </div>
