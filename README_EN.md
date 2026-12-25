@@ -34,7 +34,13 @@
 - **Multi-Provider Isolation & Model Caching**: Supports **Google Gemini Native**, **DeepSeek**, **Qwen**, **Zhipu GLM**, **Kimi**, **MiniMax**, **Custom OpenAI-Compatible**, and **Local Ollama** (local mode), with isolated credentials and persisted model catalogs.
 - **Thinking Level Switcher**: Minimalist **`Auto / Minimal / Low / Medium / High / XHigh`** control in both Settings and the chat composer, auto-mapping Gemini 3/4 `thinkingLevel`, Gemini 2.5 `thinkingBudget`, and OpenAI `reasoning_effort`.
 - **Responsive UI & Smooth Motion**: Warm Obsidian Dark + Copper-Orange theme, Telegram-style pure-CSS circular view transitions, mobile slide-over drawers for Knowledge Base and Evidence panels (auto-opening on citation taps), and `prefers-reduced-motion` support.
-- **10-Question Benchmark Dashboard**: Live SSE streaming evaluation (8 in-domain IC questions + 2 out-of-domain refusal checks) with Markdown report export.
+- **10-Question Benchmark Dashboard**: Live SSE streaming evaluation (8 in-domain IC questions + 2 out-of-domain refusal checks) with stop/abort control and Markdown report export.
+- **v2.0 Learning Suite**:
+  - **Multi-Turn Follow-ups**: Short follow-ups automatically borrow the previous topic for retrieval and include up to 6 recent turns;
+  - **Interactive IC Knowledge Graph**: 23 concepts × 31 typed relations across 5 clusters with search, domain filters, and 1-click jump to chat;
+  - **Grounded Quiz & Wrong-Answer Notebook**: 15 offline MCQs (no API key needed), persistent `localStorage` wrong-answer notebook, plus AI live question generation;
+  - **RichText v2.0**: Fenced code blocks with copy button, Markdown tables, `h1`–`h4`, and inline math;
+  - **Interactive 5-Min Presentation Deck**: Standalone zero-dependency HTML5 deck at [`docs/presentation/index.html`](docs/presentation/index.html) with speaker notes, countdown timer, and live threshold slider.
 
 ---
 

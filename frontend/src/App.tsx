@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
+  BookOpenCheck,
   Cpu,
   Info,
   MessageSquare,
   Moon,
+  Network,
   Settings,
   Sun,
   Trophy,
@@ -14,6 +16,8 @@ import ChatPanel from "./components/ChatPanel";
 import EvalPanel from "./components/EvalPanel";
 import EvidencePanel from "./components/EvidencePanel";
 import InfoModal from "./components/InfoModal";
+import KnowledgeGraphPanel from "./components/KnowledgeGraphPanel";
+import QuizPanel from "./components/QuizPanel";
 import SettingsModal from "./components/SettingsModal";
 import SidebarDocs from "./components/SidebarDocs";
 import {
@@ -33,9 +37,13 @@ function getInitialTheme(): "light" | "dark" {
   return "dark";
 }
 
+type AppMode = "chat" | "graph" | "quiz" | "eval";
+
+const MODE_ORDER: AppMode[] = ["chat", "graph", "quiz", "eval"];
+
 export default function App() {
   const [theme, setTheme] = useState<"light" | "dark">(getInitialTheme);
-  const [mode, setMode] = useState<"chat" | "eval">("chat");
+  const [mode, setMode] = useState<AppMode>("chat");
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [docs, setDocs] = useState<DocumentSummary[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -132,6 +140,14 @@ export default function App() {
     setHighlightedSourceIdx(null);
     setBusy(true);
 
+    const historyPayload = messages
+      .filter((m) => !m.error && !m.streaming && m.content.trim())
+      .slice(-6)
+      .map((m) => ({
+        role: m.role,
+        content: m.content.slice(0, 1200),
+      }));
+
     try {
       await streamChat(
         question,
@@ -190,7 +206,8 @@ export default function App() {
             );
           },
         },
-        controller.signal
+        controller.signal,
+        historyPayload
       );
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -314,6 +331,15 @@ export default function App() {
     }
   }
 
+  function handleAskFromGraph(question: string) {
+    setMode("chat");
+    window.setTimeout(() => {
+      void handleSend(question);
+    }, 60);
+  }
+
+  const modeIndex = Math.max(0, MODE_ORDER.indexOf(mode));
+
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -327,7 +353,16 @@ export default function App() {
           </div>
         </div>
 
-        <nav className="mode-switch" data-mode={mode}>
+        <nav
+          className="mode-switch"
+          data-mode={mode}
+          style={
+            {
+              "--tab-count": MODE_ORDER.length,
+              "--tab-index": modeIndex,
+            } as React.CSSProperties
+          }
+        >
           <button
             className={`mode-btn ${mode === "chat" ? "active" : ""}`}
             onClick={() => setMode("chat")}
@@ -336,11 +371,25 @@ export default function App() {
             <span>智能问答</span>
           </button>
           <button
+            className={`mode-btn ${mode === "graph" ? "active" : ""}`}
+            onClick={() => setMode("graph")}
+          >
+            <Network size={14} />
+            <span>知识图谱</span>
+          </button>
+          <button
+            className={`mode-btn ${mode === "quiz" ? "active" : ""}`}
+            onClick={() => setMode("quiz")}
+          >
+            <BookOpenCheck size={14} />
+            <span>集电刷题</span>
+          </button>
+          <button
             className={`mode-btn ${mode === "eval" ? "active" : ""}`}
             onClick={() => setMode("eval")}
           >
             <Trophy size={14} />
-            <span>10 题自动评测</span>
+            <span>10 题评测</span>
           </button>
         </nav>
 
@@ -426,6 +475,17 @@ export default function App() {
               onSelectChunk={(idx) => setHighlightedSourceIdx(idx)}
               mobileOpen={mobileDrawer === "evidence"}
               onCloseMobile={() => setMobileDrawer(null)}
+            />
+          </div>
+        ) : mode === "graph" ? (
+          <div key="graph" className="eval-stage view-stage">
+            <KnowledgeGraphPanel onAskQuestion={handleAskFromGraph} />
+          </div>
+        ) : mode === "quiz" ? (
+          <div key="quiz" className="eval-stage view-stage">
+            <QuizPanel
+              hasKeyOrLocal={hasKeyOrLocal}
+              onOpenSettings={() => setShowSettings(true)}
             />
           </div>
         ) : (

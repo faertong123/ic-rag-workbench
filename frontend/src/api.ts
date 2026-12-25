@@ -266,20 +266,51 @@ export interface ChatStreamHandlers {
   onError: (message: string) => void;
 }
 
+export interface HistoryTurnPayload {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export async function askChat(
+  question: string,
+  history: HistoryTurnPayload[] = [],
+  signal?: AbortSignal
+): Promise<ChatResponse> {
+  const mode = await getRuntimeMode();
+  const body =
+    mode === "cloud_byok"
+      ? {
+          question,
+          history,
+          ...getActiveLlmRequestConfig(),
+          custom_docs: getCustomDocInputs(),
+        }
+      : { question, history };
+
+  return requestJson<ChatResponse>("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
 export async function streamChat(
   question: string,
   handlers: ChatStreamHandlers,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  history: HistoryTurnPayload[] = []
 ): Promise<void> {
   const mode = await getRuntimeMode();
   const body =
     mode === "cloud_byok"
       ? {
           question,
+          history,
           ...getActiveLlmRequestConfig(),
           custom_docs: getCustomDocInputs(),
         }
-      : { question };
+      : { question, history };
 
   const resp = await fetch("/api/chat/stream", {
     method: "POST",

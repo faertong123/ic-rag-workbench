@@ -41,10 +41,16 @@ class DocumentDetail(DocumentSummary):
     chunks: list[Chunk]
 
 
+class HistoryTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., max_length=2000)
+
+
 class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000)
     top_k: int | None = Field(default=None, ge=1, le=8)
     min_score: float | None = Field(default=None, ge=0.05, le=0.80)
+    history: list[HistoryTurn] = Field(default_factory=list, max_length=12)
 
 
 class ChatResponse(BaseModel):

@@ -488,11 +488,13 @@ def create_app(
     @app.post("/api/chat", response_model=ChatResponse)
     async def chat(req: ChatRequest) -> ChatResponse:
         engine = app.state.get_engine()
+        hist = [t.model_dump() for t in req.history]
         try:
             return await engine.ask(
                 question=req.question,
                 top_k=req.top_k,
                 min_score=req.min_score,
+                history=hist,
             )
         except LLMError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -500,12 +502,14 @@ def create_app(
     @app.post("/api/chat/stream")
     async def chat_stream(req: ChatRequest) -> StreamingResponse:
         engine = app.state.get_engine()
+        hist = [t.model_dump() for t in req.history]
 
         async def event_gen():
             async for item in engine.stream_ask(
                 question=req.question,
                 top_k=req.top_k,
                 min_score=req.min_score,
+                history=hist,
             ):
                 yield _format_sse(item["event"], item["data"])
 

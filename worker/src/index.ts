@@ -16,9 +16,11 @@ import {
   REFUSAL_PREFIX,
   SYSTEM_PROMPT,
   buildMessages,
+  buildRetrievalQuery,
   buildThresholdRefusalMessage,
   extractCitations,
   isRefusalAnswer,
+  sanitizeHistory,
 } from "./rag/prompts.ts";
 import { HybridRetriever } from "./rag/retriever.ts";
 import type {
@@ -26,6 +28,7 @@ import type {
   CloudLlmConfig,
   CustomDocInput,
   EvalItemResult,
+  HistoryTurn,
   PromptInfo,
 } from "./types.ts";
 
@@ -170,10 +173,12 @@ async function runSingleRag(params: {
   minScore: number;
   llmConfig: Partial<CloudLlmConfig> | undefined;
   customDocs: CustomDocInput[];
+  history?: HistoryTurn[];
 }): Promise<ChatResponse> {
   const started = Date.now();
   const retriever = getRetrieverForRequest(params.customDocs);
-  const sources = retriever.retrieve(params.question, params.topK);
+  const retrievalQuery = buildRetrievalQuery(params.question, params.history);
+  const sources = retriever.retrieve(retrievalQuery, params.topK);
   const topScore = sources.length > 0 ? sources[0].score : 0;
 
   if (sources.length === 0 || topScore < params.minScore) {
@@ -193,7 +198,7 @@ async function runSingleRag(params: {
     };
   }
 
-  const messages = buildMessages(params.question, sources);
+  const messages = buildMessages(params.question, sources, params.history);
   const llmRes = await chatCompletion(params.llmConfig, messages);
   const refused = isRefusalAnswer(llmRes.content);
   const cited = extractCitations(llmRes.content, sources.length);
@@ -317,6 +322,7 @@ export default {
           min_score?: number;
           llm_config?: Partial<CloudLlmConfig>;
           custom_docs?: CustomDocInput[];
+          history?: HistoryTurn[];
         }>(request);
         const question = String(body.question ?? "").trim();
         if (!question) {
@@ -331,6 +337,7 @@ export default {
           minScore: clampMinScore(body.min_score),
           llmConfig: body.llm_config,
           customDocs: sanitizeCustomDocs(body.custom_docs),
+          history: sanitizeHistory(body.history),
         });
         return jsonResponse(resp);
       }
@@ -342,6 +349,7 @@ export default {
           min_score?: number;
           llm_config?: Partial<CloudLlmConfig>;
           custom_docs?: CustomDocInput[];
+          history?: HistoryTurn[];
         }>(request);
         const question = String(body.question ?? "").trim();
         if (!question) {
@@ -355,6 +363,7 @@ export default {
         const minScore = clampMinScore(body.min_score);
         const customDocs = sanitizeCustomDocs(body.custom_docs);
         const llmConfig = body.llm_config;
+        const history = sanitizeHistory(body.history);
 
         const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
         const writer = writable.getWriter();
@@ -374,7 +383,8 @@ export default {
           const started = Date.now();
           try {
             const retriever = getRetrieverForRequest(customDocs);
-            const sources = retriever.retrieve(question, topK);
+            const retrievalQuery = buildRetrievalQuery(question, history);
+            const sources = retriever.retrieve(retrievalQuery, topK);
             const topScore = sources.length > 0 ? sources[0].score : 0;
 
             await send("retrieval", {
@@ -405,7 +415,7 @@ export default {
               return;
             }
 
-            const messages = buildMessages(question, sources);
+            const messages = buildMessages(question, sources, history);
             const streamRes = await streamChatCompletion(
               llmConfig,
               messages,

@@ -10,7 +10,12 @@ import {
   normalizeGeminiModelId,
   normalizeGeminiRoot,
 } from "../src/llm/client.ts";
-import { extractCitations, isRefusalAnswer } from "../src/rag/prompts.ts";
+import {
+  buildMessages,
+  buildRetrievalQuery,
+  extractCitations,
+  isRefusalAnswer,
+} from "../src/rag/prompts.ts";
 import { HybridRetriever } from "../src/rag/retriever.ts";
 
 const retriever = new HybridRetriever(BUILTIN_DOCS);
@@ -407,4 +412,21 @@ test("streamChatCompletion uses redirect:error and flushes trailing CRLF SSE chu
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+
+test("multi-turn buildRetrievalQuery and buildMessages keep context cleanly", () => {
+  const hist = [
+    { role: "user" as const, content: "CMOS 反相器静态功耗为什么低？" },
+    { role: "assistant" as const, content: "任意稳态总有一管截止。" },
+  ];
+  assert.ok(buildRetrievalQuery("它有什么优点？", hist).includes("CMOS"));
+  const longQ = "请说明标准光刻工艺的五个主要步骤顺序，并指出DUV和EUV波长分别是多少？";
+  assert.equal(buildRetrievalQuery(longQ, hist), longQ);
+
+  const msgs = buildMessages("它有什么优点？", [], hist);
+  assert.equal(msgs.length, 4);
+  assert.equal(msgs[0].role, "system");
+  assert.equal(msgs[1].role, "user");
+  assert.equal(msgs[2].role, "assistant");
+  assert.equal(msgs[3].role, "user");
 });

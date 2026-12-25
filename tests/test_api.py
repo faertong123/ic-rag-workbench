@@ -437,6 +437,26 @@ def test_load_config_resilience_and_legacy_migration(tmp_path: Path) -> None:
     assert cfg.max_tokens == 4096
 
 
+def test_multiturn_history_and_retrieval_query(tmp_path: Path) -> None:
+    from backend.rag.prompts import build_messages, build_retrieval_query
+
+    hist = [
+        {"role": "user", "content": "为什么 CMOS 反相器静态功耗很低？"},
+        {"role": "assistant", "content": "因为稳态总有一管截止。"},
+    ]
+    enriched = build_retrieval_query("它有什么缺点？", hist)
+    assert "CMOS" in enriched and "缺点" in enriched
+
+    long_q = "请说明标准光刻工艺的五个主要步骤顺序，并指出DUV和EUV波长分别是多少？"
+    assert build_retrieval_query(long_q, hist) == long_q
+
+    msgs = build_messages("它有什么缺点？", [], history=hist)
+    assert msgs[0]["role"] == "system"
+    assert msgs[1]["role"] == "user" and "CMOS" in msgs[1]["content"]
+    assert msgs[2]["role"] == "assistant"
+    assert msgs[3]["role"] == "user"
+
+
 def test_chat_stream_sse_events(tmp_path: Path) -> None:
     client = _build_test_client(tmp_path)
 

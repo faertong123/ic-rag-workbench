@@ -10,6 +10,7 @@ from backend.config import AppConfig
 from backend.llm.client import LLMClient, LLMError
 from backend.rag.prompts import (
     build_messages,
+    build_retrieval_query,
     build_threshold_refusal_message,
     extract_citations,
     is_refusal_answer,
@@ -34,12 +35,14 @@ class RAGEngine:
         question: str,
         top_k: int | None = None,
         min_score: float | None = None,
+        history: list[dict[str, str]] | None = None,
     ) -> ChatResponse:
         started = time.perf_counter()
         k = top_k if top_k is not None else self.config.top_k
         threshold = min_score if min_score is not None else self.config.min_score
 
-        sources = self.retriever.retrieve(question, top_k=k)
+        retrieval_query = build_retrieval_query(question, history)
+        sources = self.retriever.retrieve(retrieval_query, top_k=k)
         top_score = sources[0].score if sources else 0.0
 
         # Layer 1: Pre-LLM retrieval threshold refusal gate
@@ -60,7 +63,7 @@ class RAGEngine:
                 llm_called=False,
             )
 
-        messages = build_messages(question, sources)
+        messages = build_messages(question, sources, history=history)
         llm_res = await self.llm_client.chat(messages)
         if not llm_res.content.strip():
             raise LLMError("模型未返回有效文本，请重试。")
@@ -90,13 +93,15 @@ class RAGEngine:
         question: str,
         top_k: int | None = None,
         min_score: float | None = None,
+        history: list[dict[str, str]] | None = None,
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield structured events ('retrieval', 'delta', 'done', 'error')."""
         started = time.perf_counter()
         k = top_k if top_k is not None else self.config.top_k
         threshold = min_score if min_score is not None else self.config.min_score
 
-        sources = self.retriever.retrieve(question, top_k=k)
+        retrieval_query = build_retrieval_query(question, history)
+        sources = self.retriever.retrieve(retrieval_query, top_k=k)
         top_score = sources[0].score if sources else 0.0
 
         yield {
@@ -132,7 +137,7 @@ class RAGEngine:
             }
             return
 
-        messages = build_messages(question, sources)
+        messages = build_messages(question, sources, history=history)
         parts: list[str] = []
         try:
             async for delta in self.llm_client.stream_chat(messages):

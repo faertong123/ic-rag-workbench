@@ -183,3 +183,8 @@ export interface ChatMessageParam {
   role: "system" | "user" | "assistant";
   content: string;
 }
+
+export interface HistoryTurn {
+  role: "user" | "assistant";
+  content: string;
+}

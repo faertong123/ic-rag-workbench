@@ -1,4 +1,4 @@
-import type { ChatMessageParam, RetrievedChunk } from "../types.ts";
+import type { ChatMessageParam, HistoryTurn, RetrievedChunk } from "../types.ts";
 
 export const REFUSAL_PREFIX = "【资料未涵盖，无法作答】";
 
@@ -40,14 +40,50 @@ export function buildUserPrompt(question: string, chunks: RetrievedChunk[]): str
   );
 }
 
+export function sanitizeHistory(
+  history: unknown,
+  maxTurns = 6,
+  maxChars = 1200
+): HistoryTurn[] {
+  if (!Array.isArray(history)) return [];
+  const cleaned: HistoryTurn[] = [];
+  for (const item of history) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const role = String(rec.role ?? "").trim().toLowerCase();
+    const content = String(rec.content ?? "").trim();
+    if ((role !== "user" && role !== "assistant") || !content) continue;
+    cleaned.push({ role, content: content.slice(0, maxChars) });
+  }
+  return cleaned.slice(-maxTurns);
+}
+
+export function buildRetrievalQuery(
+  question: string,
+  history?: HistoryTurn[]
+): string {
+  const q = question.trim();
+  if (q.length > 18 || !history || history.length === 0) return q;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const turn = history[i];
+    if (turn.role === "user" && turn.content !== q) {
+      return `${turn.content} ${q}`;
+    }
+  }
+  return q;
+}
+
 export function buildMessages(
   question: string,
-  chunks: RetrievedChunk[]
+  chunks: RetrievedChunk[],
+  history?: HistoryTurn[]
 ): ChatMessageParam[] {
-  return [
-    { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: buildUserPrompt(question, chunks) },
-  ];
+  const messages: ChatMessageParam[] = [{ role: "system", content: SYSTEM_PROMPT }];
+  for (const turn of sanitizeHistory(history)) {
+    messages.push({ role: turn.role, content: turn.content });
+  }
+  messages.push({ role: "user", content: buildUserPrompt(question, chunks) });
+  return messages;
 }
 
 export function extractCitations(answer: string, maxIndex: number): number[] {

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { Check, Copy } from "lucide-react";
 
 interface RichTextProps {
   content: string;
@@ -28,16 +29,13 @@ const LATEX_SYMBOLS: Array<[RegExp, string]> = [
 
 function normalizeLatexExpr(raw: string): string {
   let s = raw.trim();
-  // Unwrap \text{...} first so nested braces inside \frac simplify cleanly
   while (/\\text\{([^{}]*)\}/.test(s)) {
     s = s.replace(/\\text\{([^{}]*)\}/g, "$1");
   }
-  // Convert \frac{num}{den}
   s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "$1 / ($2)");
   for (const [re, sym] of LATEX_SYMBOLS) {
     s = s.replace(re, sym);
   }
-  // Clean remaining escaped spaces/braces
   s = s.replace(/\\[,;! ]/g, " ");
   return s;
 }
@@ -102,7 +100,6 @@ function highlightPlainText(
 function isLikelyMath(inner: string): boolean {
   const s = inner.trim();
   if (!s) return false;
-  // Avoid matching plain prices like $9.50
   if (/^\d+(?:[.,]\d+)?$/.test(s)) return false;
   return /[\\_=^a-zA-Z]/.test(s);
 }
@@ -177,6 +174,61 @@ function renderInline(
   });
 }
 
+function CodeBlock({ lang, code }: { lang: string; code: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1400);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
+
+  return (
+    <div className="rt-code-block">
+      <div className="rt-code-head">
+        <span className="rt-code-lang">{lang || "code"}</span>
+        <button
+          type="button"
+          className="rt-code-copy"
+          onClick={handleCopy}
+          aria-label="复制代码"
+        >
+          {copied ? (
+            <>
+              <Check size={12} /> 已复制
+            </>
+          ) : (
+            <>
+              <Copy size={12} /> 复制
+            </>
+          )}
+        </button>
+      </div>
+      <pre className="rt-code-pre">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+function parseTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim());
+}
+
+function isTableSeparator(line: string): boolean {
+  const cells = parseTableRow(line);
+  return cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+}
+
 export default function RichText({
   content,
   highlightTerms,
@@ -184,68 +236,127 @@ export default function RichText({
   onClickCitation,
   compact = false,
 }: RichTextProps) {
-  const lines = content.split("\n");
+  const lines = content.replace(/\r\n/g, "\n").split("\n");
   const inlineOpts = { highlightTerms, maxSourceIndex, onClickCitation };
+  const blocks: ReactNode[] = [];
 
-  return (
-    <div className={`rt-root ${compact ? "compact" : ""}`}>
-      {lines.map((rawLine, lineIdx) => {
-        const trimmed = rawLine.trim();
-        if (!trimmed) {
-          return <div key={lineIdx} className="rt-spacer" />;
-        }
+  let i = 0;
+  while (i < lines.length) {
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
 
-        const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
-        if (headingMatch) {
-          return (
-            <div key={lineIdx} className="rt-heading">
-              {renderInline(headingMatch[2], {
-                ...inlineOpts,
-                keyPrefix: `l${lineIdx}`,
-              })}
-            </div>
-          );
-        }
+    // Fenced code block: ```lang ... ```
+    const fenceMatch = trimmed.match(/^```([a-zA-Z0-9_+#.-]*)\s*$/);
+    if (fenceMatch) {
+      const lang = fenceMatch[1];
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      blocks.push(<CodeBlock key={`code-${i}`} lang={lang} code={codeLines.join("\n")} />);
+      continue;
+    }
 
-        const bulletMatch = trimmed.match(/^[-*]\s+(.+)$/);
-        if (bulletMatch) {
-          return (
-            <div key={lineIdx} className="rt-li">
-              <span className="rt-bullet" aria-hidden="true" />
-              <div className="rt-li-body">
-                {renderInline(bulletMatch[1], {
-                  ...inlineOpts,
-                  keyPrefix: `l${lineIdx}`,
-                })}
-              </div>
-            </div>
-          );
-        }
+    // Markdown table
+    if (
+      trimmed.includes("|") &&
+      i + 1 < lines.length &&
+      isTableSeparator(lines[i + 1])
+    ) {
+      const headers = parseTableRow(trimmed);
+      const rows: string[][] = [];
+      i += 2;
+      while (i < lines.length && lines[i].trim().includes("|") && lines[i].trim()) {
+        rows.push(parseTableRow(lines[i]));
+        i += 1;
+      }
+      blocks.push(
+        <div key={`tbl-${i}`} className="rt-table-wrap">
+          <table className="rt-table">
+            <thead>
+              <tr>
+                {headers.map((h, hi) => (
+                  <th key={hi}>
+                    {renderInline(h, { ...inlineOpts, keyPrefix: `th-${i}-${hi}` })}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, ri) => (
+                <tr key={ri}>
+                  {headers.map((_, ci) => (
+                    <td key={ci}>
+                      {renderInline(row[ci] ?? "", {
+                        ...inlineOpts,
+                        keyPrefix: `td-${i}-${ri}-${ci}`,
+                      })}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
 
-        const orderedMatch = trimmed.match(/^(\d+)\.\s+(.+)$/);
-        if (orderedMatch) {
-          return (
-            <div key={lineIdx} className="rt-oli">
-              <span className="rt-num tabular">{orderedMatch[1]}.</span>
-              <div className="rt-li-body">
-                {renderInline(orderedMatch[2], {
-                  ...inlineOpts,
-                  keyPrefix: `l${lineIdx}`,
-                })}
-              </div>
-            </div>
-          );
-        }
+    if (!trimmed) {
+      blocks.push(<div key={`sp-${i}`} className="rt-spacer" />);
+      i += 1;
+      continue;
+    }
 
-        return (
-          <p key={lineIdx} className="rt-p">
-            {renderInline(rawLine, {
-              ...inlineOpts,
-              keyPrefix: `l${lineIdx}`,
-            })}
-          </p>
-        );
-      })}
-    </div>
-  );
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      blocks.push(
+        <div key={`h-${i}`} className={`rt-heading level-${headingMatch[1].length}`}>
+          {renderInline(headingMatch[2], { ...inlineOpts, keyPrefix: `l${i}` })}
+        </div>
+      );
+      i += 1;
+      continue;
+    }
+
+    const bulletMatch = trimmed.match(/^[-*]\s+(.+)$/);
+    if (bulletMatch) {
+      blocks.push(
+        <div key={`ul-${i}`} className="rt-li">
+          <span className="rt-bullet" aria-hidden="true" />
+          <div className="rt-li-body">
+            {renderInline(bulletMatch[1], { ...inlineOpts, keyPrefix: `l${i}` })}
+          </div>
+        </div>
+      );
+      i += 1;
+      continue;
+    }
+
+    const orderedMatch = trimmed.match(/^(\d+)\.\s+(.+)$/);
+    if (orderedMatch) {
+      blocks.push(
+        <div key={`ol-${i}`} className="rt-oli">
+          <span className="rt-num tabular">{orderedMatch[1]}.</span>
+          <div className="rt-li-body">
+            {renderInline(orderedMatch[2], { ...inlineOpts, keyPrefix: `l${i}` })}
+          </div>
+        </div>
+      );
+      i += 1;
+      continue;
+    }
+
+    blocks.push(
+      <p key={`p-${i}`} className="rt-p">
+        {renderInline(rawLine, { ...inlineOpts, keyPrefix: `l${i}` })}
+      </p>
+    );
+    i += 1;
+  }
+
+  return <div className={`rt-root ${compact ? "compact" : ""}`}>{blocks}</div>;
 }

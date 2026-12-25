@@ -50,12 +50,50 @@ def build_user_prompt(question: str, chunks: list[RetrievedChunk]) -> str:
     )
 
 
-def build_messages(question: str, chunks: list[RetrievedChunk]) -> list[dict[str, str]]:
+def sanitize_history(
+    history: list[dict[str, str]] | None,
+    max_turns: int = 6,
+    max_chars: int = 1200,
+) -> list[dict[str, str]]:
+    """Keep up to the last max_turns valid user/assistant turns, trimmed cleanly."""
+    if not history:
+        return []
+    cleaned: list[dict[str, str]] = []
+    for turn in history:
+        if not isinstance(turn, dict):
+            continue
+        role = str(turn.get("role") or "").strip().lower()
+        content = str(turn.get("content") or "").strip()
+        if role not in ("user", "assistant") or not content:
+            continue
+        cleaned.append({"role": role, "content": content[:max_chars]})
+    return cleaned[-max_turns:]
+
+
+def build_retrieval_query(
+    question: str,
+    history: list[dict[str, str]] | None = None,
+) -> str:
+    """Enrich short follow-up questions with the latest user turn for better RAG recall."""
+    q = question.strip()
+    if len(q) > 18 or not history:
+        return q
+    for turn in reversed(sanitize_history(history)):
+        if turn["role"] == "user" and turn["content"] != q:
+            return f"{turn['content']} {q}"
+    return q
+
+
+def build_messages(
+    question: str,
+    chunks: list[RetrievedChunk],
+    history: list[dict[str, str]] | None = None,
+) -> list[dict[str, str]]:
     """Build standard role-based chat messages for the LLM client."""
-    return [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": build_user_prompt(question, chunks)},
-    ]
+    messages: list[dict[str, str]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages.extend(sanitize_history(history))
+    messages.append({"role": "user", "content": build_user_prompt(question, chunks)})
+    return messages
 
 
 def extract_citations(answer: str, max_index: int) -> list[int]:
