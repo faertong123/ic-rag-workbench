@@ -131,9 +131,9 @@ function buildAttribution(providerId: string, modelName: string) {
     },
     {
       category: "专业知识库",
-      name: "集成电路工程技术 5 份结构化笔记",
+      name: "集成电路工程技术 10 份结构化笔记（62 切片）",
       detail:
-        "涵盖半导体物理与 PN 结、CMOS 制造工艺、封装与测试技术、半导体光电器件与 CMOS 图像传感器（CIS）以及集成电路导论与数字/模拟电路基础。支持上传 .md / .txt 扩展（存浏览器本地）。",
+        "涵盖半导体物理与 PN 结、CMOS 制造工艺、封装测试、光电器件与 CIS、集成电路导论、FinFET/GAA 先进器件、Verilog HDL、模拟集成电路、数字 IC 后端 EDA 与 STA 及半导体存储器。支持上传 .md / .txt 扩展（存浏览器本地）。",
       url: "",
     },
   ];

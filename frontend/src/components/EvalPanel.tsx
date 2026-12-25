@@ -86,7 +86,7 @@ export default function EvalPanel({
   function handleExportReport() {
     if (!summary) return;
     const lines: string[] = [
-      "# IC-RAG Workbench 10 题自动评测报告",
+      `# IC-RAG Workbench ${summary.total} 题自动评测报告`,
       "",
       `- 服务商：\`${summary.provider}\``,
       `- 模型：\`${summary.model}\``,
@@ -117,14 +117,16 @@ export default function EvalPanel({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "IC-RAG_10题评测报告.md";
+    a.download = `IC-RAG_${summary.total}题评测报告.md`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
   const finishedItems = Object.values(items);
   const livePassed = finishedItems.filter((i) => i.passed).length;
-  const liveTotal = questions.length || 10;
+  const liveTotal = questions.length || 20;
+  const inDomainCount = questions.filter((q) => !q.expected_refusal).length || 18;
+  const refusalCount = questions.filter((q) => q.expected_refusal).length || 2;
   const displayAccuracy = summary
     ? summary.accuracy * 100
     : finishedItems.length > 0
@@ -135,9 +137,9 @@ export default function EvalPanel({
     <div className="eval-view">
       <div className="eval-header-bar">
         <div>
-          <h2>10 题自动化评测基准</h2>
+          <h2>{liveTotal} 题自动化评测基准</h2>
           <p className="eval-subtitle">
-            包含 8 道集成电路与光电器件专业问答 + 2 道超纲拒答测试，验收及格线为答对率 ≥ 60%。
+            包含 {inDomainCount} 道集成电路与光电器件专业问答 + {refusalCount} 道超纲拒答测试，验收及格线为答对率 ≥ 60%。
           </p>
         </div>
         <div className="eval-actions">
@@ -168,7 +170,7 @@ export default function EvalPanel({
               onClick={handleRun}
             >
               <Play size={15} />
-              <span>一键运行 10 题评测</span>
+              <span>一键运行 {liveTotal} 题评测</span>
             </button>
           )}
         </div>
@@ -217,7 +219,7 @@ export default function EvalPanel({
           <div className="metric-sub tabular">
             {summary
               ? `Top-K 文档召回 ${(summary.in_domain_doc_recall * 100).toFixed(0)}%`
-              : "覆盖 4 份专业文档"}
+              : "覆盖 10 份专业讲义"}
           </div>
         </div>
 
@@ -322,7 +324,7 @@ export default function EvalPanel({
                             <RichText content={res.answer} compact />
                           )
                         ) : (
-                          "点击上方「一键运行 10 题评测」后查看实际回答。"
+                          `点击上方「一键运行 ${liveTotal} 题评测」后查看实际回答。`
                         )}
                       </div>
                     </div>

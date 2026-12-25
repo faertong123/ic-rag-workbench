@@ -4,15 +4,16 @@
 
 # IC-RAG Workbench
 
-**Dual-Runtime Semiconductor & IC Engineering RAG Workbench (Local Python + Cloudflare Workers BYOK)**
+**Tri-Runtime Semiconductor & IC Engineering RAG Workbench (GitHub Pages Static Web + Cloudflare Workers BYOK + Local Python)**
 
+[![Launch Web App](https://img.shields.io/badge/Launch_App-GitHub_Pages-f97316?style=flat-square&logo=githubpages&logoColor=white)](https://faertong123.github.io/ic-rag-workbench/)
 [![CI](https://github.com/faertong123/ic-rag-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/faertong123/ic-rag-workbench/actions/workflows/ci.yml)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-f97316.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)
 
-**[简体中文](README.md)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Cloudflare Deploy](docs/CLOUDFLARE_DEPLOY.md)** · **[Security](SECURITY.md)**
+**[→ Launch Web App](https://faertong123.github.io/ic-rag-workbench/)** · **[简体中文](README.md)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Cloudflare Deploy](docs/CLOUDFLARE_DEPLOY.md)** · **[Security](SECURITY.md)**
 
 </div>
 
@@ -20,6 +21,7 @@
 
 **IC-RAG Workbench** is a lightweight, vector-database-free Retrieval-Augmented Generation (RAG) workbench tailored to **Integrated Circuit Engineering** and **Semiconductor Optoelectronics**. A single React 18 UI automatically adapts to either:
 
+- **Static Web Mode (GitHub Pages)** — Pure browser-side TypeScript engine (`staticRuntime.ts` + `static-kb.json`) requiring zero server; offline hybrid retrieval, refusal gating, 45-node knowledge graph, 30 MCQs, and 20-question eval work immediately with no API key, plus optional CORS-capable BYOK direct LLM calls.
 - **Local Python Mode (`backend/`)** — FastAPI + `jieba` + `pypdf` + `httpx`, supporting `.md`/`.txt`/`.pdf` uploads and offline `Ollama`.
 - **Cloud BYOK Mode (`worker/`)** — Stateless Cloudflare Workers + Static Assets in TypeScript, storing zero secrets on the server; every visitor's API keys, cached model lists, and uploaded `.md`/`.txt` notes stay strictly in their own browser `localStorage`.
 
@@ -34,12 +36,12 @@
 - **Multi-Provider Isolation & Model Caching**: Supports **Google Gemini Native**, **DeepSeek**, **Qwen**, **Zhipu GLM**, **Kimi**, **MiniMax**, **Custom OpenAI-Compatible**, and **Local Ollama** (local mode), with isolated credentials and persisted model catalogs.
 - **Thinking Level Switcher**: Minimalist **`Auto / Minimal / Low / Medium / High / XHigh`** control in both Settings and the chat composer, auto-mapping Gemini 3/4 `thinkingLevel`, Gemini 2.5 `thinkingBudget`, and OpenAI `reasoning_effort`.
 - **Responsive UI & Smooth Motion**: Warm Obsidian Dark + Copper-Orange theme, Telegram-style pure-CSS circular view transitions, mobile slide-over drawers for Knowledge Base and Evidence panels (auto-opening on citation taps), and `prefers-reduced-motion` support.
-- **10-Question Benchmark Dashboard**: Live SSE streaming evaluation (8 in-domain IC questions + 2 out-of-domain refusal checks) with stop/abort control and Markdown report export.
-- **v2.0 Learning Suite**:
+- **20-Question Benchmark Dashboard**: Live evaluation (18 in-domain IC questions + 2 out-of-domain refusal checks) with stop/abort control and Markdown report export.
+- **v3.0 Learning Suite**:
   - **Multi-Turn Follow-ups**: Short follow-ups automatically borrow the previous topic for retrieval and include up to 6 recent turns;
-  - **Interactive IC Knowledge Graph**: 23 concepts × 31 typed relations across 5 clusters with search, domain filters, and 1-click jump to chat;
-  - **Grounded Quiz & Wrong-Answer Notebook**: 15 offline MCQs (no API key needed), persistent `localStorage` wrong-answer notebook, plus AI live question generation;
-  - **RichText v2.0**: Fenced code blocks with copy button, Markdown tables, `h1`–`h4`, and inline math;
+  - **Interactive IC Knowledge Graph**: 45 concepts × 53 typed relations across 10 domains with search, filters, and 1-click jump to chat;
+  - **Grounded Quiz & Wrong-Answer Notebook**: 30 offline MCQs (no API key needed), persistent `localStorage` wrong-answer notebook, Markdown export, plus AI live question generation;
+  - **RichText v3.0**: Real **KaTeX** math rendering, fenced code blocks with copy button, Markdown tables, and `h1`–`h4`;
   - **Interactive 5-Min Presentation Deck**: Standalone zero-dependency HTML5 deck at [`docs/presentation/index.html`](docs/presentation/index.html) with speaker notes, countdown timer, and live threshold slider.
 
 ---

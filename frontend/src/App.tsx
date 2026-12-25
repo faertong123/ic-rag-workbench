@@ -389,7 +389,7 @@ export default function App() {
             onClick={() => setMode("eval")}
           >
             <Trophy size={14} />
-            <span>10 题评测</span>
+            <span>20 题评测</span>
           </button>
         </nav>
 
@@ -442,7 +442,10 @@ export default function App() {
             <SidebarDocs
               docs={docs}
               onRefresh={loadDocs}
-              isCloudMode={config?.deployment_mode === "cloud_byok"}
+              isCloudMode={
+                config?.deployment_mode === "cloud_byok" ||
+                config?.deployment_mode === "static_web"
+              }
               mobileOpen={mobileDrawer === "docs"}
               onCloseMobile={() => setMobileDrawer(null)}
             />
@@ -463,6 +466,7 @@ export default function App() {
               onOpenMobileEvidence={() => setMobileDrawer("evidence")}
               thinkingLevel={config?.thinking_level ?? ""}
               onChangeThinkingLevel={handleQuickThinkingChange}
+              isStaticWeb={config?.deployment_mode === "static_web"}
             />
             <EvidencePanel
               sources={activeSources}

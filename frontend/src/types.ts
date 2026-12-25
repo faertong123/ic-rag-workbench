@@ -45,7 +45,7 @@ export interface ProviderPublicEntry {
 }
 
 export interface PublicConfig {
-  deployment_mode?: "local" | "cloud_byok";
+  deployment_mode?: "local" | "cloud_byok" | "static_web";
   provider: string;
   provider_label: string;
   protocol: ProtocolType;

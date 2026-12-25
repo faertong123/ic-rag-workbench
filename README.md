@@ -4,15 +4,16 @@
 
 # IC-RAG Workbench
 
-**集成电路工程技术双模知识库问答工作台（Local Python + Cloudflare Workers BYOK）**
+**集成电路工程技术三模知识库问答工作台（GitHub Pages 静态版 + Cloudflare Workers BYOK + Local Python）**
 
+[![在线运行](https://img.shields.io/badge/在线运行-GitHub_Pages-f97316?style=flat-square&logo=githubpages&logoColor=white)](https://faertong123.github.io/ic-rag-workbench/)
 [![CI](https://github.com/faertong123/ic-rag-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/faertong123/ic-rag-workbench/actions/workflows/ci.yml)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-f97316.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)
 
-**[English](README_EN.md)** · **[架构说明](docs/ARCHITECTURE.md)** · **[云端部署](docs/CLOUDFLARE_DEPLOY.md)** · **[安全策略](SECURITY.md)**
+**[→ 在线运行（GitHub Pages）](https://faertong123.github.io/ic-rag-workbench/)** · **[English](README_EN.md)** · **[架构说明](docs/ARCHITECTURE.md)** · **[云端部署](docs/CLOUDFLARE_DEPLOY.md)** · **[安全策略](SECURITY.md)**
 
 </div>
 
@@ -42,12 +43,12 @@ flowchart LR
 - **可点击溯源与富文本公式渲染**：回答中的 `[来源 X]` 角标可一键定位高亮右侧原文片段；内置轻量 Markdown 与 `$...$` 行内公式渲染（Warm Obsidian Dark + Copper-Orange 主题，Telegram 式纯 CSS 圆形昼夜切换）。
 - **完整手机端适配与流畅动效**：小屏自动切换滑出式「知识库」「溯源」抽屉，点击引用自动弹开溯源卡片；滑动式模式切换 Pill、波浪流式等待指示器、级联入场动画并支持 `prefers-reduced-motion`。
 - **多接口隔离 + 思考档位切换**：支持 **Google Gemini 原生**、**DeepSeek**、**通义千问**、**智谱 GLM**、**Kimi**、**MiniMax**、**独立 OpenAI 兼容接口** 与 **本地 Ollama**；各家密钥独立保存，模型列表拉取后永久缓存，并支持 **`Auto / Minimal / Low / Medium / High / XHigh`** 一键切换思考档位。
-- **10 题自动化评测面板**：8 道专业问答 + 2 道超纲拒答测试，流式实时展示通过率、要点命中率、文档召回率，支持一键导出 Markdown 评测报告与随时停止评测。
-- **v2.0 学习工作流拓展**：
+- **20 题自动化评测面板**：18 道专业问答 + 2 道超纲拒答测试，流式实时展示通过率、要点命中率、文档召回率，支持一键导出 Markdown 评测报告与随时停止评测；纯静态网页版免 Key 亦可离线运行检索与拒答门控评测。
+- **v3.0 学习工作流拓展**：
   - **多轮上下文追问**：短追问（如「它有什么缺点？」）自动结合上一轮主题检索，并带上最近 6 轮历史对话；
-  - **交互式知识图谱**：23 个核心术语 × 31 条原理/工艺关联，按 5 大领域过滤、悬停联动高亮、一键去问答区追问；
-  - **集电刷题 + 错题本**：内置 15 道离线单选题（免 Key 可刷）、本地持久化错题本及 AI 现场出题；
-  - **RichText v2.0**：新增带复制按钮的代码块与 Markdown 表格渲染，完整支持 `$...$` 行内公式；
+  - **交互式知识图谱**：**45 个核心术语 × 53 条原理/工艺关联**，按 10 大领域过滤、悬停联动高亮、一键去问答区追问；
+  - **集电刷题 + 错题本**：内置 **30 道离线单选题**（免 Key 可刷）、本地持久化错题本、Markdown 导出及 AI 现场出题；
+  - **RichText v3.0**：真 **KaTeX** 论文级数学公式渲染、带复制按钮的代码块与 Markdown 表格渲染；
   - **5 分钟招新互动演示稿**：[`docs/presentation/index.html`](docs/presentation/index.html)（含键盘翻页、倒计时、演讲备注与实时门控滑块实验）。
 
 ---
@@ -80,13 +81,18 @@ flowchart LR
 
 ---
 
-## 内置专业知识库（5 份 · 33 切片）
+## 内置专业知识库（10 份 · 62 切片）
 
 - `01_半导体物理与PN结基础.md`
 - `02_CMOS集成电路制造工艺流程.md`
 - `03_集成电路封装与测试技术.md`
 - `04_半导体光电器件与CMOS图像传感器.md`
 - `05_集成电路导论与数字模拟电路基础.md`
+- `06_MOSFET进阶与先进FinFET_GAA器件.md`
+- `07_Verilog_HDL数字设计与时序基础.md`
+- `08_模拟集成电路与运放电流镜基础.md`
+- `09_数字IC后端EDA与RTL到GDSII流程.md`
+- `10_半导体存储器原理与SRAM_DRAM_Flash.md`
 
 ---
 

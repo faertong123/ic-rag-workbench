@@ -39,6 +39,7 @@ interface ChatPanelProps {
   onOpenMobileEvidence?: () => void;
   thinkingLevel?: ThinkingLevel;
   onChangeThinkingLevel?: (level: ThinkingLevel) => void;
+  isStaticWeb?: boolean;
 }
 
 const EXAMPLE_PROMPTS = [
@@ -86,6 +87,7 @@ export default function ChatPanel({
   onOpenMobileEvidence,
   thinkingLevel = "",
   onChangeThinkingLevel,
+  isStaticWeb = false,
 }: ChatPanelProps) {
   const [input, setInput] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -254,16 +256,22 @@ export default function ChatPanel({
         <div className="setup-banner">
           <div>
             <strong>
-              {setupIssue === "key" ? "尚未配置 API Key" : "尚未选择模型"}
+              {isStaticWeb
+                ? "当前为纯浏览器离线检索模式（免 Key 即用）"
+                : setupIssue === "key"
+                  ? "尚未配置 API Key"
+                  : "尚未选择模型"}
             </strong>
             <span>
-              {setupIssue === "key"
-                ? "超纲拒答演示可直接离线触发；资料内智能问答需先填入当前服务商 Key。"
-                : "请点击右上角打开设置弹窗，拉取并选中一个模型后再开始提问。"}
+              {isStaticWeb
+                ? "知识库混合检索、溯源摘录与门控拒答可立即使用；填入支持 CORS 的自有 API Key（如 Gemini / DeepSeek）即可开启流式综合回答。"
+                : setupIssue === "key"
+                  ? "超纲拒答演示可直接离线触发；资料内智能问答需先填入当前服务商 Key。"
+                  : "请点击右上角打开设置弹窗，拉取并选中一个模型后再开始提问。"}
             </span>
           </div>
           <button className="primary-btn-sm" onClick={onOpenSettings}>
-            立即配置
+            {isStaticWeb ? "配置 Key" : "立即配置"}
           </button>
         </div>
       )}
@@ -314,7 +322,7 @@ export default function ChatPanel({
                   >
                     {isAssistant ? (
                       <img
-                        src="/gemini-color.svg"
+                        src={`${import.meta.env.BASE_URL}gemini-color.svg`}
                         alt="Gemini"
                         className="gemini-avatar-img"
                         width={26}

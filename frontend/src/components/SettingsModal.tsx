@@ -385,7 +385,9 @@ export default function SettingsModal({
   const keyIsSaved = Boolean(savedEntry?.has_api_key) && !isKeyModified;
   const keyIsVerified = keyIsSaved && Boolean(verifiedMap[provider]);
 
-  const isCloudByok = config.deployment_mode === "cloud_byok";
+  const isStaticWeb = config.deployment_mode === "static_web";
+  const isCloudByok =
+    config.deployment_mode === "cloud_byok" || isStaticWeb;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -400,9 +402,11 @@ export default function SettingsModal({
           <div>
             <h3>模型接口与检索参数设置</h3>
             <p className="modal-subtitle">
-              {isCloudByok
-                ? "纯访客自填模式（BYOK）：API Key 与模型缓存仅保存在你的浏览器本地，服务器不留存任何密钥。"
-                : "官方厂商聚合分类、OpenAI 兼容接口独立管理；各家密钥独立保存，模型列表拉取后永久缓存。"}
+              {isStaticWeb
+                ? "纯浏览器静态版（GitHub Pages）：知识库检索、图谱、刷题与拒答门控免 Key 即用；填入自有 API Key 后仅存浏览器本地，直连支持 CORS 的接口。"
+                : isCloudByok
+                  ? "纯访客自填模式（BYOK）：API Key 与模型缓存仅保存在你的浏览器本地，服务器不留存任何密钥。"
+                  : "官方厂商聚合分类、OpenAI 兼容接口独立管理；各家密钥独立保存，模型列表拉取后永久缓存。"}
             </p>
           </div>
           <button className="icon-btn" onClick={onClose} aria-label="关闭">

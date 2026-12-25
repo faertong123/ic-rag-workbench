@@ -28,9 +28,16 @@ import type {
   TestConnectionResponse,
 } from "./types";
 
-let cachedModePromise: Promise<"local" | "cloud_byok"> | null = null;
+const IS_STATIC_MODE = import.meta.env.VITE_STATIC_MODE === "1";
 
-export function getRuntimeMode(): Promise<"local" | "cloud_byok"> {
+const loadStaticRuntime = () => import("./staticRuntime");
+
+let cachedModePromise: Promise<"local" | "cloud_byok" | "static_web"> | null = null;
+
+export function getRuntimeMode(): Promise<"local" | "cloud_byok" | "static_web"> {
+  if (IS_STATIC_MODE) {
+    return Promise.resolve("static_web");
+  }
   if (!cachedModePromise) {
     cachedModePromise = fetch("/api/health")
       .then(async (resp) => {
@@ -61,6 +68,9 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export async function fetchConfig(): Promise<PublicConfig> {
+  if (IS_STATIC_MODE) {
+    return { ...getLocalPublicConfig(), deployment_mode: "static_web" };
+  }
   const mode = await getRuntimeMode();
   if (mode === "cloud_byok") {
     return getLocalPublicConfig();
@@ -72,6 +82,9 @@ export async function fetchConfig(): Promise<PublicConfig> {
 export async function saveConfig(
   payload: ConfigUpdatePayload
 ): Promise<PublicConfig> {
+  if (IS_STATIC_MODE) {
+    return { ...saveLocalConfig(payload), deployment_mode: "static_web" };
+  }
   const mode = await getRuntimeMode();
   if (mode === "cloud_byok") {
     return saveLocalConfig(payload);
@@ -87,6 +100,10 @@ export async function saveConfig(
 export async function testConnection(
   payload: Partial<ConfigUpdatePayload>
 ): Promise<TestConnectionResponse> {
+  if (IS_STATIC_MODE) {
+    const rt = await loadStaticRuntime();
+    return rt.staticTestConnection(payload);
+  }
   const mode = await getRuntimeMode();
   if (mode === "cloud_byok") {
     const resolved = resolveDraftForWorker(payload);
@@ -110,6 +127,10 @@ export async function testConnection(
 export async function fetchProviderModels(
   payload: Partial<ConfigUpdatePayload>
 ): Promise<FetchModelsResponse> {
+  if (IS_STATIC_MODE) {
+    const rt = await loadStaticRuntime();
+    return rt.staticFetchProviderModels(payload);
+  }
   const mode = await getRuntimeMode();
   if (mode === "cloud_byok") {
     const resolved = resolveDraftForWorker(payload);
@@ -138,6 +159,9 @@ export async function fetchProviderModels(
 export async function revealProviderKey(
   providerId: string
 ): Promise<{ provider: string; api_key: string }> {
+  if (IS_STATIC_MODE) {
+    return revealLocalKey(providerId);
+  }
   const mode = await getRuntimeMode();
   if (mode === "cloud_byok") {
     return revealLocalKey(providerId);
@@ -146,6 +170,10 @@ export async function revealProviderKey(
 }
 
 export async function fetchPromptInfo(): Promise<PromptInfo> {
+  if (IS_STATIC_MODE) {
+    const rt = await loadStaticRuntime();
+    return rt.staticFetchPromptInfo();
+  }
   const mode = await getRuntimeMode();
   if (mode === "cloud_byok") {
     const cfg = getLocalPublicConfig();
@@ -161,6 +189,10 @@ export async function fetchPromptInfo(): Promise<PromptInfo> {
 }
 
 export async function fetchDocs(): Promise<DocumentSummary[]> {
+  if (IS_STATIC_MODE) {
+    const rt = await loadStaticRuntime();
+    return rt.staticFetchDocs();
+  }
   const mode = await getRuntimeMode();
   const serverDocs = await requestJson<DocumentSummary[]>("/api/docs");
   if (mode !== "cloud_byok") {
@@ -173,6 +205,10 @@ export async function fetchDocs(): Promise<DocumentSummary[]> {
 }
 
 export async function fetchDocDetail(docId: string): Promise<DocumentDetail> {
+  if (IS_STATIC_MODE) {
+    const rt = await loadStaticRuntime();
+    return rt.staticFetchDocDetail(docId);
+  }
   const mode = await getRuntimeMode();
   if (mode === "cloud_byok") {
     const localDoc = getCustomDocDetail(docId);
@@ -182,6 +218,9 @@ export async function fetchDocDetail(docId: string): Promise<DocumentDetail> {
 }
 
 export async function uploadDoc(file: File): Promise<DocumentDetail> {
+  if (IS_STATIC_MODE) {
+    return uploadLocalDoc(file);
+  }
   const mode = await getRuntimeMode();
   if (mode === "cloud_byok") {
     return uploadLocalDoc(file);
@@ -192,6 +231,9 @@ export async function uploadDoc(file: File): Promise<DocumentDetail> {
 }
 
 export async function deleteDoc(docId: string): Promise<{ deleted: string }> {
+  if (IS_STATIC_MODE) {
+    return deleteLocalDoc(docId);
+  }
   const mode = await getRuntimeMode();
   if (mode === "cloud_byok") {
     return deleteLocalDoc(docId);
@@ -201,7 +243,11 @@ export async function deleteDoc(docId: string): Promise<{ deleted: string }> {
   });
 }
 
-export function fetchEvalQuestions(): Promise<EvalQuestion[]> {
+export async function fetchEvalQuestions(): Promise<EvalQuestion[]> {
+  if (IS_STATIC_MODE) {
+    const rt = await loadStaticRuntime();
+    return rt.staticFetchEvalQuestions();
+  }
   return requestJson("/api/eval/questions");
 }
 
@@ -276,6 +322,10 @@ export async function askChat(
   history: HistoryTurnPayload[] = [],
   signal?: AbortSignal
 ): Promise<ChatResponse> {
+  if (IS_STATIC_MODE) {
+    const rt = await loadStaticRuntime();
+    return rt.staticAskChat(question, history);
+  }
   const mode = await getRuntimeMode();
   const body =
     mode === "cloud_byok"
@@ -301,6 +351,10 @@ export async function streamChat(
   signal?: AbortSignal,
   history: HistoryTurnPayload[] = []
 ): Promise<void> {
+  if (IS_STATIC_MODE) {
+    const rt = await loadStaticRuntime();
+    return rt.staticStreamChat(question, handlers, signal, history);
+  }
   const mode = await getRuntimeMode();
   const body =
     mode === "cloud_byok"
@@ -350,6 +404,10 @@ export async function streamEvaluation(
   handlers: EvalStreamHandlers,
   signal?: AbortSignal
 ): Promise<void> {
+  if (IS_STATIC_MODE) {
+    const rt = await loadStaticRuntime();
+    return rt.staticStreamEvaluation(handlers, signal);
+  }
   const mode = await getRuntimeMode();
   if (mode === "cloud_byok") {
     const questions = await fetchEvalQuestions();
